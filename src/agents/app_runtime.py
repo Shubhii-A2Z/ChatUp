@@ -7,6 +7,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from configs import Settings
 from langgraph.graph.state import CompiledStateGraph
 from dataclasses import dataclass
+from langgraph.store.postgres import PostgresStore
 
 @dataclass
 class AppRuntime:
@@ -15,7 +16,8 @@ class AppRuntime:
     checkpointer: PostgresSaver
     agent: CompiledStateGraph
 
-    _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(..., repr=False)
+    store: PostgresStore
+    _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(None, repr=False)
 
 
     def chat(self, user_id: str, thread_id: str, user_message: str)->tuple[str, list[BaseMessage]]:

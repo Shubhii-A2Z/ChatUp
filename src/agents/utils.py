@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from agents.memory_runtime import build_store
 from typing import TYPE_CHECKING
 from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
 from configs import get_settings
@@ -19,13 +20,16 @@ def create_app_runtime()->AppRuntime:
     checkpointer=checkpointer_cm.__enter__()
 
     checkpointer.setup()
-    agent=build_agent(checkpointer)
+    agent=build_agent(checkpointer, store)
+
+    store=build_store()
 
     return AppRuntime(
         setting=settings,
         checkpointer=checkpointer,
         agent=agent,
-        _checkpointer_cm=checkpointer_cm
+        _checkpointer_cm=checkpointer_cm,
+        store=store
     )
 
 
