@@ -17,7 +17,8 @@ def create_app_runtime()->AppRuntime:
     return AppRuntime(
         setting=settings,
         checkpointer=checkpointer,
-        agent=agent
+        agent=agent,
+        _checkpointer_cm=checkpointer_cm
     )
 
 

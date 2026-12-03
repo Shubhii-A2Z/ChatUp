@@ -1,3 +1,5 @@
+from pydantic import Field
+from contextlib import AbstractContextManager
 from agents import extract_assistant_reply
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import BaseMessage
@@ -13,6 +15,8 @@ class AppRuntime:
     checkpointer: PostgresSaver
     agent: CompiledStateGraph
 
+    _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(..., repr=False)
+
     def chat(self, user_id: str, thread_id: str, user_message: str)->tuple[str, list[BaseMessage]]:
         config=self._chat_config(user_id, thread_id)
         self.agent.invoke(
@@ -27,7 +31,7 @@ class AppRuntime:
 
         return extract_assistant_reply(message), message
 
-    
+
     def _chat_config(self, user_id: str, thread_id: str)->RunnableConfig:
         return {
             "configurable": {
@@ -36,3 +40,9 @@ class AppRuntime:
                 "langgraph_user_id": user_id
             }
         }
+
+
+    def close(self)->None:
+        if self._checkpointer_cm is not None:
+            self._checkpointer_cm.__exit__(None, None, None)
+            self._checkpointer_cm=None

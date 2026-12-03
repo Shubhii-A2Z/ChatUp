@@ -1,6 +1,8 @@
-from utils import UserIdDependency
+from fastapi import APIRouter, Query, HTTPException
+from services import ChatService
+from dtos import ChatResponseDTO, ChatRequestDTO
+from utils import UserIdDependency, PoolDependency, AppRuntimeDependency
 from schemas import MessageResponse
-from fastapi import APIRouter, Query
 
 router=APIRouter(prefix="/api/threads", tags=["chat"])
 
@@ -12,4 +14,29 @@ def list_thread_messages(thread_id: str, _user_id: UserIdDependency)->MessageRes
     return MessageResponse(
         thread_id=thread_id,
         messages=[]
+    )
+
+
+@router.post(
+    path="/{thread_id}/chat",
+    response_model=ChatResponseDTO
+)
+def chat_in_thread(
+    thread_id: str,
+    body: ChatRequestDTO,
+    pool: PoolDependency,
+    runtime: AppRuntimeDependency,
+    user_id: UserIdDependency
+)->ChatResponseDTO:
+    chat_service=ChatService(pool, runtime)
+    try:
+        reply, thread_id=chat_service.chat_once(user_id, thread_id, body.message)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    chat_service.touch_thread(thread_id)
+
+    return ChatResponseDTO(
+        reply=reply,
+        thread_id=thread_id
     )
