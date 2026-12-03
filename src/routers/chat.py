@@ -10,10 +10,13 @@ router=APIRouter(prefix="/api/threads", tags=["chat"])
     path="/{thread_id}/messages",
     response_model=MessageResponse
 )
-def list_thread_messages(thread_id: str, _user_id: UserIdDependency)->MessageResponse:
+def list_thread_messages(thread_id: str, pool: PoolDependency, runtime: AppRuntimeDependency,user_id: UserIdDependency)->MessageResponse:
+    chat_service=ChatService(pool, runtime)
+    messages=chat_service.get_thread_messages(user_id, thread_id)
+
     return MessageResponse(
         thread_id=thread_id,
-        messages=[]
+        messages=messages
     )
 
 

@@ -1,6 +1,6 @@
 from pydantic import Field
 from contextlib import AbstractContextManager
-from agents.utils import extract_assistant_reply
+from agents.utils import extract_assistant_reply, checkpoint_to_message
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import BaseMessage
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -16,6 +16,7 @@ class AppRuntime:
     agent: CompiledStateGraph
 
     _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(..., repr=False)
+
 
     def chat(self, user_id: str, thread_id: str, user_message: str)->tuple[str, list[BaseMessage]]:
         config=self._chat_config(user_id, thread_id)
@@ -40,6 +41,13 @@ class AppRuntime:
                 "langgraph_user_id": user_id
             }
         }
+
+
+    def get_chat_history(self, user_id: str, thread_id: str)->list[dict[str, str]]:
+        config=self._chat_config(user_id, thread_id)
+        snapshot=self.agent.get_state(config=config)
+        messages=(snapshot.values or {}).get("messages", [])
+        return checkpoint_to_message(messages)
 
 
     def close(self)->None:

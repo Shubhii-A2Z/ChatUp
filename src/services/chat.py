@@ -25,3 +25,8 @@ class ChatService:
 
     def touch_thread(self, thread_id: str):
         self.thread_repository.touch_thread(thread_id)
+    
+
+    def get_thread_messages(self, user_id: str, thread_id: str)->list[dict[str, str]]:
+        self.thread_repository.thread_belongs_to_a_user(thread_id, user_id)
+        return self.runtime.get_chat_history(user_id, thread_id)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from langchain_core.messages import BaseMessage, AIMessage
+from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
 from configs import get_settings
 from langgraph.checkpoint.postgres import PostgresSaver
 
@@ -62,3 +62,27 @@ def _content(message: BaseMessage)->str:
                 parts.append(block)
         return "\n".join(parts)
     return str(content)
+
+
+def checkpoint_to_message(messages: list[BaseMessage])->list[dict[str, str]]:
+    """Showing list of AI & Human messages stored inside checkpointer"""
+
+    output: list[dict[str, str]]
+
+    for message in messages:
+        if isinstance(message, HumanMessage):
+            text=_content(message)
+            if text.strip():
+                output.append({
+                    "role": "user",
+                    "content": text
+                })
+        elif isinstance(message, AIMessage):
+            text=_content(message)
+            if text.strip():
+                output.append({
+                    "role": "assistant",
+                    "content": text
+                })
+
+    return output
