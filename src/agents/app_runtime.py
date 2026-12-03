@@ -1,6 +1,6 @@
 from pydantic import Field
 from contextlib import AbstractContextManager
-from agents import extract_assistant_reply
+from agents.utils import extract_assistant_reply
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import BaseMessage
 from langgraph.checkpoint.postgres import PostgresSaver

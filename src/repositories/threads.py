@@ -21,7 +21,7 @@ class ThreadRepository:
                 (user_id,)
             ).fetchall()
 
-        return list[rows]
+        return list(rows)
     
     
     def create_thread(self, user_id: str, thread_id: str, title: str="New Thread")->dict:

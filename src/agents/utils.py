@@ -1,11 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from langchain_core.messages import BaseMessage, AIMessage
-from agents import build_agent
 from configs import get_settings
 from langgraph.checkpoint.postgres import PostgresSaver
-from agents.app_runtime import AppRuntime
+
+if TYPE_CHECKING:
+    from agents.app_runtime import AppRuntime
 
 
 def create_app_runtime()->AppRuntime:
+    from agents.build import build_agent
+    from agents.app_runtime import AppRuntime
+
     settings=get_settings()
 
     checkpointer_cm=PostgresSaver.from_conn_string(settings.database_url)

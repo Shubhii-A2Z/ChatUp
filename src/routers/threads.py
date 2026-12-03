@@ -15,8 +15,8 @@ def list_threads(pool: PoolDependency, user_id: UserIdDependency)->list[ThreadRe
     threads=thread_service.get_threads_for_user(user_id=user_id)
     return [
         ThreadResponse(
-            thread_id=row["thread_id"],
-            title=row["title"],
+            thread_id=row.get("thread_id"),
+            title=row.get("title"),
             created_at=_timestamp(row.get("created_at")),
             updated_at=_timestamp(row.get("updated_at"))
         )

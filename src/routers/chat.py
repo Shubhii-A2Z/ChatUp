@@ -7,7 +7,7 @@ from schemas import MessageResponse
 router=APIRouter(prefix="/api/threads", tags=["chat"])
 
 @router.get(
-    path="/{threadId}/messages",
+    path="/{thread_id}/messages",
     response_model=MessageResponse
 )
 def list_thread_messages(thread_id: str, _user_id: UserIdDependency)->MessageResponse:

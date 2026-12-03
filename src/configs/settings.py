@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     llm_base_url: str=""
     memory_model: str=""
 
+    groq_api_key: str=""
+
     @property
     def database_url(self)->str:
         return (
