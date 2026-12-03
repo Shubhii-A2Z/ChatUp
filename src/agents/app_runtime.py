@@ -1,3 +1,4 @@
+from agents import extract_assistant_reply
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import BaseMessage
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -23,7 +24,8 @@ class AppRuntime:
         snapshot=self.agent.get_state(config)
 
         message=(snapshot.values or {}).get("messages") or []
-        
+
+        return extract_assistant_reply(message), message
 
     
     def _chat_config(self, user_id: str, thread_id: str)->RunnableConfig:
