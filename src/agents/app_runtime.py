@@ -13,9 +13,10 @@ from langgraph.store.postgres import PostgresStore
 
 _MEMORY_SEARCH_LIMIT=50
 _MEMORY_BUCKETS=(
-    ("current_chat", "chat_recent"),
-    ("ephemeral", "chat_ephemeral"),
-    ("long_term", "memory_longterm")
+    ("semantic", "semantic"),
+    ("episodes", "episodic"),
+    ("profile", "profile"),
+    ("procedural", "procedural"),
 )
 
 @dataclass
