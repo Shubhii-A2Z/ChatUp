@@ -74,7 +74,7 @@ def _content(message: BaseMessage)->str:
 def checkpoint_to_message(messages: list[BaseMessage])->list[dict[str, str]]:
     """Showing list of AI & Human messages stored inside checkpointer"""
 
-    output: list[dict[str, str]]
+    output: list[dict[str, str]]=[]
 
     for message in messages:
         if isinstance(message, HumanMessage):

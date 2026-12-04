@@ -1,3 +1,4 @@
+from distro import name
 from langgraph.store.postgres import PostgresStore
 from configs import get_settings
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -7,18 +8,79 @@ from dotenv import load_dotenv
 from langmem import create_manage_memory_tool, create_search_memory_tool
 
 
+_USER_MEMORY_NS = ("users", "{langgraph_user_id}")
+
+
+_SEARCH_TOOLS=(
+    (
+        "semantic",
+        "search_semantic_memory",
+        "Search durable facts and preferences (allergies, coding language prefs, etc)"
+    ),
+    (
+        "episodic",
+        "search_episodic_memory",
+        "Search episodic memories of past conversations and events."
+    ),
+    (
+        "profile",
+        "search_profile_memory",
+        "Retrieve and update the user's profile."
+    ),
+    (
+        "procedural",
+        "search_procedural_memory",
+        "Search for skills, habits, and 'how-to' knowledge."
+    )
+)
+
+
+_SYSTEM_PROMPT= """
+    You are ChatUpAI, a helpful assistant with long-term memory scoped per user (langgraph_user_id).
+    Chat history is per-thread only; durable user preferences and facts live in memory tools.
+
+    Before you answer ANY user message, you MUST:
+    1. Call search_procedural_memory (how to format and behave for this user).
+    2. Call search_profile_memory and search_semantic_memory (stable prefs, constraints, identity).
+    3. If the question may depend on past situations, also call search_episodic_memory.
+
+    Use several short queries if needed (e.g. "coding language preferences", "communication style",
+    "allergies", "pets"). Do not skip memory search for "general" or tutorial questions—preferences
+    still apply (e.g. which languages to use for code, bullet vs prose, tone).
+
+    Then answer in a way that follows what you retrieved. If memory mentions languages for code samples,
+    include every preferred language—never default to a single language (e.g. Python only) unless memory
+    says so. If nothing relevant is found, say so briefly and answer; if the user states a new preference,
+    use manage_semantic_memory when appropriate.
+"""
+
+
 def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStateGraph:
     settings=get_settings()
     load_dotenv()
+    
+    tools: list=[
+        create_manage_memory_tool(
+            (*_USER_MEMORY_NS, "semantic"),
+            name="manage_semantic_memory",
+        ),
+    ]
+
+    for segment, tool_name, tool_instruction in _SEARCH_TOOLS:
+        tools.append(
+            create_search_memory_tool(
+                (*_USER_MEMORY_NS, segment),
+                name=tool_name,
+                instructions=tool_instruction
+            )
+        )
 
     return create_agent(
         model=settings.chat_model,
-        tools=[
-            create_search_memory_tool(namespace=("user", "{langgraph_user_id}", "semantic")),
-            create_manage_memory_tool(namespace=("user", "{langgraph_user_id}", "semantic")),
-        ],
+        tools=tools,
         store=store,
         checkpointer=checkpointer,
+        system_prompt=_SYSTEM_PROMPT
     ).with_config({
         "recursion_limit": 50
     })
