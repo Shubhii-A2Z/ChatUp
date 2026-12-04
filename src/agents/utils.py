@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agents.memory_runtime import build_store
+from agents.memory_runtime import build_store, build_memory_runtime
 from typing import TYPE_CHECKING, Any
 from langchain_core.messages import BaseMessage, AIMessage, HumanMessage, SystemMessage, ToolMessage
 from configs import get_settings
@@ -23,13 +23,15 @@ def create_app_runtime()->AppRuntime:
     agent=build_agent(checkpointer, store)
 
     store=build_store()
+    memory=build_memory_runtime(store)
 
     return AppRuntime(
         setting=settings,
         checkpointer=checkpointer,
         agent=agent,
         _checkpointer_cm=checkpointer_cm,
-        store=store
+        store=store,
+        memory=memory
     )
 
 

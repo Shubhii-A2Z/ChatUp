@@ -1,3 +1,4 @@
+from agents.memory_runtime import MemoryRuntime
 from pydantic import Field
 from contextlib import AbstractContextManager
 from agents.utils import extract_assistant_reply, checkpoint_to_message
@@ -9,6 +10,14 @@ from langgraph.graph.state import CompiledStateGraph
 from dataclasses import dataclass
 from langgraph.store.postgres import PostgresStore
 
+
+_MEMORY_SEARCH_LIMIT=50
+_MEMORY_BUCKETS=(
+    ("current_chat", "chat_recent"),
+    ("ephemeral", "chat_ephemeral"),
+    ("long_term", "memory_longterm")
+)
+
 @dataclass
 class AppRuntime:
 
@@ -18,6 +27,8 @@ class AppRuntime:
 
     store: PostgresStore
     _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(None, repr=False)
+
+    memory: MemoryRuntime | None=Field(..., init=False, repr=False)
 
 
     def chat(self, user_id: str, thread_id: str, user_message: str)->tuple[str, list[BaseMessage]]:
@@ -30,9 +41,11 @@ class AppRuntime:
         # Get current state of graph i.e. data being processed (messages, results etc)
         snapshot=self.agent.get_state(config)
 
-        message=(snapshot.values or {}).get("messages") or []
+        messages=(snapshot.values or {}).get("messages") or []
 
-        return extract_assistant_reply(message), message
+        self.memory.schedule_background(messages, config)
+
+        return extract_assistant_reply(messages), messages
 
 
     def _chat_config(self, user_id: str, thread_id: str)->RunnableConfig:
@@ -50,6 +63,42 @@ class AppRuntime:
         snapshot=self.agent.get_state(config=config)
         messages=(snapshot.values or {}).get("messages", [])
         return checkpoint_to_message(messages)
+    
+
+    def list_memories(
+        self,
+        user_id: str,
+        limit: int=_MEMORY_SEARCH_LIMIT
+    )->dict[str, list[dict]]:
+        output: dict[str, list[dict]]={}
+
+        for bucket, segment in _MEMORY_BUCKETS:
+            namespace=("users", user_id, segment)
+            items=self.store.search(namespace, limit=limit)
+            output[bucket]=(item.dict() for item in items)
+
+        return output
+    
+
+    def list_memories_by_type(
+        self,
+        user_id: str,
+        memory_type: str,
+        limit: int=_MEMORY_SEARCH_LIMIT
+    )->list[dict]:
+        segment_by_bucket=dict(_MEMORY_BUCKETS)
+        segment=segment_by_bucket.get(memory_type)
+
+        if segment is None:
+            raise ValueError(
+                f"Unknown memory type {memory_type!r}; expected one of: "
+                f"{', '.join(segment_by_bucket)}"
+            )
+        
+        namespace=("users", user_id, segment)
+        items=self.store.search(namespace, limit=limit)
+
+        return [item.dict() for item in items]
 
 
     def close(self)->None:

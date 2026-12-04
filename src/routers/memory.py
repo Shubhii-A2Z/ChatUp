@@ -1,4 +1,5 @@
-from utils import UserIdDependency
+from services import MemoryService
+from utils import UserIdDependency, AppRuntimeDependency
 from dtos import MemoryListResponseDTO
 from fastapi import APIRouter, Query
 
@@ -8,10 +9,7 @@ router=APIRouter(prefix="/api/memory", tags=["memory"])
     path="/",
     response_model=MemoryListResponseDTO
 )
-def list_memory(_user_id: UserIdDependency)->MemoryListResponseDTO:
-    return MemoryListResponseDTO(
-        semantic=[],
-        episodic=[],
-        profile=[],
-        procedural=[]
-    )
+def list_memory(user_id: UserIdDependency, runtime: AppRuntimeDependency)->MemoryListResponseDTO:
+    memory_service=MemoryService(runtime)
+    data=memory_service.list_all_memory(user_id)
+    return MemoryListResponseDTO(**data)
