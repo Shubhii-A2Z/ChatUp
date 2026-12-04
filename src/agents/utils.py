@@ -20,9 +20,9 @@ def create_app_runtime()->AppRuntime:
     checkpointer=checkpointer_cm.__enter__()
 
     checkpointer.setup()
-    agent=build_agent(checkpointer, store)
+    store, store_cm=build_store()
 
-    store=build_store()
+    agent=build_agent(checkpointer, store)
     memory=build_memory_runtime(store)
 
     return AppRuntime(
@@ -30,6 +30,7 @@ def create_app_runtime()->AppRuntime:
         checkpointer=checkpointer,
         agent=agent,
         _checkpointer_cm=checkpointer_cm,
+        _store_cm=store_cm,
         store=store,
         memory=memory
     )
@@ -96,7 +97,7 @@ def checkpoint_to_message(messages: list[BaseMessage])->list[dict[str, str]]:
 
 def message_to_openai_dict(messages: list[BaseMessage])->list[dict[str, Any]]:
     """Convert LangGraph BaseMessage objects into the format used by the Groq/OpenAI API"""
-    output=list[dict[str, Any]]
+    output: list[dict[str, Any]] = []
 
     for message in messages:
         if isinstance(message, HumanMessage):

@@ -14,7 +14,7 @@ from langgraph.store.postgres import PostgresStore
 _MEMORY_SEARCH_LIMIT=50
 _MEMORY_BUCKETS=(
     ("semantic", "semantic"),
-    ("episodes", "episodic"),
+    ("episodic", "episodic"),
     ("profile", "profile"),
     ("procedural", "procedural"),
 )
@@ -28,6 +28,7 @@ class AppRuntime:
 
     store: PostgresStore
     _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(None, repr=False)
+    _store_cm: AbstractContextManager[PostgresStore] | None=Field(None, repr=False)
 
     memory: MemoryRuntime | None=Field(..., init=False, repr=False)
 
@@ -74,9 +75,9 @@ class AppRuntime:
         output: dict[str, list[dict]]={}
 
         for bucket, segment in _MEMORY_BUCKETS:
-            namespace=("users", user_id, segment)
+            namespace=("user", user_id, segment)
             items=self.store.search(namespace, limit=limit)
-            output[bucket]=(item.dict() for item in items)
+            output[bucket]=[item.dict() for item in items]
 
         return output
     
@@ -96,7 +97,7 @@ class AppRuntime:
                 f"{', '.join(segment_by_bucket)}"
             )
         
-        namespace=("users", user_id, segment)
+        namespace=("user", user_id, segment)
         items=self.store.search(namespace, limit=limit)
 
         return [item.dict() for item in items]
@@ -106,3 +107,7 @@ class AppRuntime:
         if self._checkpointer_cm is not None:
             self._checkpointer_cm.__exit__(None, None, None)
             self._checkpointer_cm=None
+
+        if self._store_cm is not None:
+            self._store_cm.__exit__(None, None, None)
+            self._store_cm=None

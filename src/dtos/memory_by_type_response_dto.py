@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 
-MemoryType=Literal["semantic", "episodes", "procedural", "profile"]
+MemoryType=Literal["semantic", "episodic", "procedural", "profile"]
 
 
 class MemoryByTypeResponseDTO(BaseModel):
