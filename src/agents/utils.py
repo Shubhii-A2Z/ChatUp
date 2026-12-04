@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from agents.memory_runtime import build_store
-from typing import TYPE_CHECKING
-from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
+from typing import TYPE_CHECKING, Any
+from langchain_core.messages import BaseMessage, AIMessage, HumanMessage, SystemMessage, ToolMessage
 from configs import get_settings
 from langgraph.checkpoint.postgres import PostgresSaver
 
@@ -89,4 +89,36 @@ def checkpoint_to_message(messages: list[BaseMessage])->list[dict[str, str]]:
                     "content": text
                 })
 
+    return output
+
+
+def message_to_openai_dict(messages: list[BaseMessage])->list[dict[str, Any]]:
+    """Convert LangGraph BaseMessage objects into the format used by the Groq/OpenAI API"""
+    output=list[dict[str, Any]]
+
+    for message in messages:
+        if isinstance(message, HumanMessage):
+            output.append({
+                "role": "user",
+                "content": _content(message)
+            })
+        elif isinstance(message, AIMessage):
+            output.append({
+                "role": "assistant",
+                "content": _content(message)
+            })
+        elif isinstance(message, SystemMessage):
+            output.append({
+                "role": "system",
+                "content": _content(message)
+            })
+        elif isinstance(message, ToolMessage):
+            output.append({
+                "role": "tool",
+                "content": _content(message),
+                "tool_call_id": message.tool_call_id
+            })
+        else:
+            raise TypeError(f"Unsupported message type for OpenAI conversion")
+    
     return output

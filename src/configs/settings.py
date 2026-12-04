@@ -36,6 +36,8 @@ class Settings(BaseSettings):
 
     groq_api_key: str=""
 
+    memory_debounce_seconds: float=8.0
+
     @property
     def database_url(self)->str:
         return (
