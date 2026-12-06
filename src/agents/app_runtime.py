@@ -1,7 +1,7 @@
 from agents.memory_runtime import MemoryRuntime
 from pydantic import Field
 from contextlib import AbstractContextManager
-from agents.utils import extract_assistant_reply, checkpoint_to_message
+from agents.utils import extract_assistant_reply, checkpoint_to_message, extract_compaction_summary
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import BaseMessage
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -101,6 +101,17 @@ class AppRuntime:
         items=self.store.search(namespace, limit=limit)
 
         return [item.dict() for item in items]
+
+
+    def get_compaction_summary(
+        self,
+        user_id: str,
+        thread_id: str
+    )->str | None:
+        config=self._chat_config(user_id, thread_id)
+        snapshot=self.agent.get_state(config=config)
+        messages=(snapshot.values or {}).get("messages", [])
+        return extract_compaction_summary(messages)
 
 
     def close(self)->None:

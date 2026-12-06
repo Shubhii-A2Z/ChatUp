@@ -148,3 +148,27 @@ def message_to_openai_dict(messages: list[BaseMessage])->list[dict[str, Any]]:
             raise TypeError(f"Unsupported message type for OpenAI conversion")
     
     return output
+
+
+_SUMMARY_HEADER="Here is a summary of the conversation to date:\n\n"
+
+
+def is_summarization_message(message: BaseMessage)->bool:
+    """Check if the message is a summarization message."""
+    if not isinstance(message, HumanMessage):
+        return False
+    
+    # This check is to find if the message is a summarization message, which is injected by the middleware
+    return (message.additional_kwargs or {}).get("lc_source")=="summarization"
+
+
+def extract_compaction_summary(messages: list[BaseMessage])->str | None:
+    """Return the latest summarization message from the list of messages"""
+    for message in messages:
+        if not is_summarization_message(message):
+            continue
+        text=_content(message).strip()
+        if text.startswith(_SUMMARY_HEADER):
+            text=text[len(_SUMMARY_HEADER):].strip()
+        return text or None
+    return None

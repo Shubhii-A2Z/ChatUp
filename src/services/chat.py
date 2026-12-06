@@ -55,3 +55,13 @@ class ChatService:
             self.touch_thread(thread_id=thread_id)
         
         return events()
+    
+
+    def get_thread_compaction(self, user_id: str, thread_id: str)->dict:
+        self.thread_repository.thread_belongs_to_a_user(thread_id, user_id)
+        summary=self.runtime.get_compaction_summary(user_id, thread_id)
+        return {
+            "thread_id": thread_id,
+            "has_compaction": summary is not None,
+            "summary": summary
+        }
