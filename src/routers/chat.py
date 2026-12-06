@@ -1,7 +1,9 @@
+from http import HTTPStatus
+from alembic.util import exc
 from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, Query, HTTPException
 from services import ChatService
-from dtos import ChatResponseDTO, ChatRequestDTO
+from dtos import ChatResponseDTO, ChatRequestDTO, CompactionSummaryResponseDTO
 from utils import UserIdDependency, PoolDependency, AppRuntimeDependency
 from schemas import MessageResponse
 
@@ -33,6 +35,7 @@ def chat_in_thread(
     user_id: UserIdDependency
 )->ChatResponseDTO:
     chat_service=ChatService(pool, runtime)
+
     try:
         reply, thread_id=chat_service.chat_once(user_id, thread_id, body.message)
     except Exception as e:
@@ -57,10 +60,11 @@ def stream_chat_in_thread(
     user_id: UserIdDependency
 ):
     chat_service=ChatService(pool, runtime)
+
     try:
         events=chat_service.chat_stream(user_id, thread_id, body.message)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, detail=str(e))
     
     # Events are generated in chunks by iterate_chat_sse_events (in chat.py), and each chunk is sent to the client as a separate Server-Sent Event
     return StreamingResponse(
@@ -72,3 +76,23 @@ def stream_chat_in_thread(
             "Connection": "keep-alive",
         }
     )
+
+
+@router.get(
+    path="/{thread_id}/compaction",
+    response_model=CompactionSummaryResponseDTO
+)
+def get_thread_compaction_summary(
+    thread_id: str,
+    pool: PoolDependency,
+    user_id: UserIdDependency,
+    runtime: AppRuntimeDependency
+)->CompactionSummaryResponseDTO:
+    chat_service=ChatService(pool, runtime)
+
+    try:
+        result=chat_service.get_thread_compaction(user_id, thread_id)
+    except Exception as e:
+        raise HTTPException(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, detail=str(e))
+    
+    return CompactionSummaryResponseDTO(**result)
