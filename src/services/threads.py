@@ -69,3 +69,18 @@ class ThreadService:
     def assert_thread_belongs_to_a_user(self, user_id: str, thread_id: str)->bool:
         if not self.thread_repository.thread_belongs_to_a_user(thread_id=thread_id, user_id=user_id):
             raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Thread not found")
+    
+
+    def delete_thread_by_id(self, user_id: str, thread_id: str)->None:
+        """
+        Deletes a thread for a user.
+
+        Args:
+            user_id (str): The ID of the user.
+            thread_id (str): The ID of the thread.
+        """
+
+        if not self.thread_repository.thread_belongs_to_a_user(thread_id=thread_id, user_id=user_id):
+            raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Thread not found")
+
+        self.thread_repository.delete_thread(user_id=user_id, thread_id=thread_id)

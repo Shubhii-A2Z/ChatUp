@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     chat_model: str=""
     llm_base_url: str=""
     memory_model: str=""
-    summarization_model: str="qwen/qwen3.8-27b"
+    summarization_model: str="groq:qwen/qwen3.8-27b"
 
     groq_api_key: str=""
 

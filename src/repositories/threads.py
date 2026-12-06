@@ -94,3 +94,16 @@ class ThreadRepository:
             ).fetchone()
 
         return row is not None
+    
+
+    def delete_thread(self, user_id: str, thread_id: str)->None:
+        """Deletes a thread for a user"""
+
+        with self.pool.connection() as conn:
+            conn.execute(
+                """
+                DELETE FROM chatup_threads
+                WHERE thread_id=%s AND user_id=%s
+                """,
+                (thread_id, user_id)
+            )

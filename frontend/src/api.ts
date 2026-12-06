@@ -103,6 +103,13 @@ export async function renameThread(userId: string, threadId: string, title: stri
   });
 }
 
+export async function deleteThread(userId: string, threadId: string) {
+  return api<void>(`/api/threads/${encodeURIComponent(threadId)}`, {
+    method: "DELETE",
+    userId,
+  });
+}
+
 export async function fetchCompactionSummary(userId: string, threadId: string) {
   return api<CompactionSummaryResponse>(
     `/api/threads/${encodeURIComponent(threadId)}/compaction`,

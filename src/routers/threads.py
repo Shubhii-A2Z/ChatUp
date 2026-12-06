@@ -59,6 +59,14 @@ def update_thread(body: ThreadUpdate, thread_id: str, pool: PoolDependency, user
     )
 
 
+@router.delete(
+    path="/{thread_id}"
+)
+def delete_thread(user_id: UserIdDependency, pool: PoolDependency, thread_id: str):
+    thread_service=ThreadService(pool)
+    thread_service.delete_thread_by_id(user_id, thread_id)
+
+
 def _timestamp(value: object)->str | None:
     if value is None:
         return None
