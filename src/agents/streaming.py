@@ -35,6 +35,7 @@ def iterate_chat_sse_events(
     This iterator yields SSE events to be consumed by the frontend to stream the agent's response.
     """
 
+    # Emits start event to the frontend to display Thinking status while waiting for LLM first response
     yield _emit({"type": "start"})
     yield _emit({"type": "status", "message": "Thinking"})
 
@@ -52,9 +53,13 @@ def iterate_chat_sse_events(
                 text=_content(message)
                 if not text:
                     continue
+
+                # Emits token_start event to the frontend to hide Thinking status and start displaying tokens
                 if not started_tokens:
                     started_tokens=True
                     yield _emit({"type":"token_start"})
+                
+                # Emits token events to the frontend to display tokens
                 yield _emit({"type": "token", "content": text})
                 continue
             
@@ -63,12 +68,16 @@ def iterate_chat_sse_events(
             for update in data.values():
                 if not isinstance(update, dict):
                     continue
+
+                # Extracts messages from the update
                 messages=update.get("messages", [])
                 if not isinstance(messages, list):
                     messages=[messages]
                 
                 for message in messages:
+                    # AIMessage with tool_calls
                     if isinstance(message, AIMessage):
+                        # Extracts tool calls from the message so the UI can display "Searching docs..." or "Running tool X...".
                         for call in message.tool_calls or []:
                             yield _emit(
                                 {
@@ -78,6 +87,7 @@ def iterate_chat_sse_events(
                                 }
                             )
                     elif isinstance(message, ToolMessage):
+                        # ToolMessage: shows the output of the tool call. This is what the user sees when the agent calls the search_documents tool
                         yield _emit(
                             {
                                 "type": "tool_result",
@@ -86,9 +96,14 @@ def iterate_chat_sse_events(
                             }
                         )
 
+        # Once agent.stream() finishes all loops,
+        # it queries the checkpointer via agent.get_state(config=config) to get the saved conversation state
         snapshot=agent.get_state(config=config)
+
+        # Getting the messages from the snapshot
         messages=(snapshot.values or {}).get("messages") or []
 
+        # Emits done event to the frontend to display the final reply
         yield _emit(
             {
                 "type": "done",

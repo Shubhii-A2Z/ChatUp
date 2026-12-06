@@ -62,11 +62,12 @@ def stream_chat_in_thread(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
+    # Events are generated in chunks by iterate_chat_sse_events (in chat.py), and each chunk is sent to the client as a separate Server-Sent Event
     return StreamingResponse(
         content=events,
-        media_type="text/event-stream",
+        media_type="text/event-stream", # Server-Sent Events, browser keeps the connection alive and listens for new events from the server
         headers={
-            "X-Accel-Buffering": "no",
+            "X-Accel-Buffering": "no", # Prevents Nginx/reverse proxies from buffering chunks
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
         }

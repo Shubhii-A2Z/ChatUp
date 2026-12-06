@@ -38,6 +38,9 @@ class ChatService:
         config=self.runtime._chat_config(user_id=user_id, thread_id=thread_id)
 
         def events()->Iterator[str]:
+
+            # Every single string yielded by the agent is forwarded to the caller (FastAPI's StreamingResponse)
+            # yield from: blocks events() until "iterate_chat_sse_events()" finishes its job
             yield from iterate_chat_sse_events(
                 agent=self.runtime.agent,
                 config=config,
