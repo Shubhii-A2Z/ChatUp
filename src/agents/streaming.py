@@ -1,5 +1,6 @@
+from agents.utils import is_summarization_message, extract_compaction_summary
 from agents import _content, extract_assistant_reply
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage, RemoveMessage
 from collections.abc import Iterator
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
@@ -40,6 +41,10 @@ def iterate_chat_sse_events(
     yield _emit({"type": "status", "message": "Thinking"})
 
     started_tokens=False
+
+    prior_state_messages=(agent.get_state(config).values or {}).get("messages", [])
+    message_count=len(prior_state_messages)+1
+
     try:
         for stream_mode, data in agent.stream(
             input={"messages": [{"role": "user", "content": user_message}]},
@@ -74,7 +79,30 @@ def iterate_chat_sse_events(
                 if not isinstance(messages, list):
                     messages=[messages]
                 
-                for message in messages:
+                # Skipping message of instance RemoveMessage as these are compacted by the Summarization Middleware
+                messages_kept=[message for message in messages if not isinstance(message, RemoveMessage)]
+
+                # Checking if there is a message which is both of type RemoveMessage and is summarization message
+                if any(isinstance(message, RemoveMessage) for message in messages) and any(is_summarization_message(message) for message in messages_kept):
+                    summary=extract_compaction_summary(messages_kept) or ""
+
+                    # Emitting the summary
+                    yield _emit({
+                        "type": "compaction",
+                        "trigger": "auto",
+                        "messages_before": message_count,
+                        "messages_after": len(messages_kept),
+                        "summary_preview": summary[:240] or None
+                    })
+
+                    # Updating the message count after compaction
+                    message_count=len(messages_kept)
+                    continue
+                
+                # Update message count with the number of messages added to the thread
+                message_count+=len(messages_kept)
+
+                for message in messages_kept:
                     # AIMessage with tool_calls
                     if isinstance(message, AIMessage):
                         # Extracts tool calls from the message so the UI can display "Searching docs..." or "Running tool X...".
