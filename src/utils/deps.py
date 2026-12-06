@@ -28,7 +28,7 @@ def require_user_id(
 
     user_id=x_user_id.strip()
 
-    if user_id is None:
+    if not user_id:
         raise HTTPException(status_code=HTTPStatus.UNAUTHORIZED, detail="X-User-Id header invalid")
     return user_id
 

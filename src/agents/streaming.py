@@ -50,7 +50,7 @@ def iterate_chat_sse_events(
                 if not isinstance(message, AIMessage):
                     continue
                 text=_content(message)
-                if not text.strip():
+                if not text:
                     continue
                 if not started_tokens:
                     started_tokens=True
@@ -61,18 +61,20 @@ def iterate_chat_sse_events(
             if stream_mode!="updates" or not isinstance(data, dict):
                 continue
             for update in data.values():
+                if not isinstance(update, dict):
+                    continue
                 messages=update.get("messages", [])
                 if not isinstance(messages, list):
                     messages=[messages]
                 
                 for message in messages:
                     if isinstance(message, AIMessage):
-                        for call in message.tool_calls:
+                        for call in message.tool_calls or []:
                             yield _emit(
                                 {
                                     "type": "tool_call",
                                     "name": call.get("name") or "",
-                                    "args_summary": call.get("args")
+                                    "args_summary": _args_summary(call.get("args"))
                                 }
                             )
                     elif isinstance(message, ToolMessage):
@@ -83,9 +85,9 @@ def iterate_chat_sse_events(
                                 "preview": _content(message)
                             }
                         )
-    
+
         snapshot=agent.get_state(config=config)
-        messages=snapshot.values.get("messages") or []
+        messages=(snapshot.values or {}).get("messages") or []
 
         yield _emit(
             {

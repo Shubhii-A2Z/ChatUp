@@ -1,3 +1,4 @@
+from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, Query, HTTPException
 from services import ChatService
 from dtos import ChatResponseDTO, ChatRequestDTO
@@ -42,4 +43,31 @@ def chat_in_thread(
     return ChatResponseDTO(
         reply=reply,
         thread_id=thread_id
+    )
+
+
+@router.post(
+    path="/{thread_id}/chat/stream"
+)
+def stream_chat_in_thread(
+    thread_id: str,
+    body: ChatRequestDTO,
+    pool: PoolDependency,
+    runtime: AppRuntimeDependency,
+    user_id: UserIdDependency
+):
+    chat_service=ChatService(pool, runtime)
+    try:
+        events=chat_service.chat_stream(user_id, thread_id, body.message)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+    return StreamingResponse(
+        content=events,
+        media_type="text/event-stream",
+        headers={
+            "X-Accel-Buffering": "no",
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        }
     )

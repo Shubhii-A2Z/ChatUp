@@ -1,4 +1,5 @@
-from agents import AppRuntime
+from collections.abc import Iterator
+from agents import AppRuntime, iterate_chat_sse_events
 from configs import get_settings
 from repositories import ThreadRepository
 from psycopg_pool import ConnectionPool
@@ -30,3 +31,24 @@ class ChatService:
     def get_thread_messages(self, user_id: str, thread_id: str)->list[dict[str, str]]:
         self.thread_repository.thread_belongs_to_a_user(thread_id, user_id)
         return self.runtime.get_chat_history(user_id, thread_id)
+    
+
+    def chat_stream(self, user_id: str, thread_id: str, message: str)->Iterator[str]:
+        self.thread_repository.thread_belongs_to_a_user(thread_id, user_id)
+        config=self.runtime._chat_config(user_id=user_id, thread_id=thread_id)
+
+        def events()->Iterator[str]:
+            yield from iterate_chat_sse_events(
+                agent=self.runtime.agent,
+                config=config,
+                user_message=message,
+                thread_id=thread_id,
+            )
+
+            snapshot=self.runtime.agent.get_state(config=config)
+            messages=(snapshot.values or {}).get("messages") or []
+
+            self.runtime.memory.schedule_background(messages, config)
+            self.touch_thread(thread_id=thread_id)
+        
+        return events()
