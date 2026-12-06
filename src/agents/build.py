@@ -99,3 +99,22 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
     ).with_config({
         "recursion_limit": 50
     })
+
+
+def build_summarization_middleware(manual: bool=False)->SummarizationMiddleware:
+    settings=get_settings()
+    keep_messages=settings.compaction_keep_messages
+
+    if manual:
+        trigger=("messages", keep_messages+1)
+    else:
+        trigger=[
+            ("messages", settings.compaction_trigger_messages),
+            ("tokens", settings.compaction_trigger_tokens),
+        ]
+    
+    return SummarizationMiddleware(
+        model=settings.summarization_model,
+        trigger=trigger,
+        keep=("messages", keep_messages)
+    )

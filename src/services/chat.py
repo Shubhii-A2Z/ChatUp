@@ -65,3 +65,13 @@ class ChatService:
             "has_compaction": summary is not None,
             "summary": summary
         }
+    
+
+    def compact_thread_history(self, user_id: str, thread_id: str)->dict:
+        self.thread_repository.thread_belongs_to_a_user(thread_id, user_id)
+        result=self.runtime.compact_thread(user_id=user_id, thread_id=thread_id)
+
+        if result.get("compacted") is True:
+            self.touch_thread(thread_id)
+        
+        return result

@@ -9,6 +9,7 @@ from configs import Settings
 from langgraph.graph.state import CompiledStateGraph
 from dataclasses import dataclass
 from langgraph.store.postgres import PostgresStore
+from agents.build import build_summarization_middleware
 
 
 _MEMORY_SEARCH_LIMIT=50
@@ -112,6 +113,47 @@ class AppRuntime:
         snapshot=self.agent.get_state(config=config)
         messages=(snapshot.values or {}).get("messages", [])
         return extract_compaction_summary(messages)
+    
+
+    def compact_thread(
+        self,
+        user_id: str,
+        thread_id: str
+    )->dict:
+        config=self._chat_config(user_id, thread_id)
+        snapshot=self.agent.get_state(config)
+        messages=(snapshot.values or {}).get("messages", [])
+        
+        summarization_midleware=build_summarization_middleware(manual=True)
+        update=summarization_midleware.before_model({"messages": messages}, runtime=None)
+
+        if update is None:
+            return {
+                "thread_id": thread_id,
+                "compacted": False,
+                "trigger": "manual",
+                "messages_before": len(messages),
+                "messages_after": len(messages),
+                "detail": "Nothing to compact yet..",
+                "summary": None,
+                "summary_preview": None
+            }
+        
+        self.agent.update_state(config=config, values=update)
+
+        after_messages=(self.agent.get_state(config).values or {}).get("messages", [])
+        summary=extract_compaction_summary(after_messages) or ""
+
+        return {
+            "thread_id": thread_id,
+            "compacted": True,
+            "trigger": "manual",
+            "messages_before": len(messages),
+            "messages_after": len(after_messages),
+            "detail": None,
+            "summary": summary,
+            "summary_preview": summary[:240] + "..." if len(summary) > 240 else summary
+        }
 
 
     def close(self)->None:
