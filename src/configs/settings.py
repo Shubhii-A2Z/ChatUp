@@ -33,10 +33,16 @@ class Settings(BaseSettings):
     chat_model: str=""
     llm_base_url: str=""
     memory_model: str=""
+    summarization_model: str="qwen/qwen3.8-27b"
 
     groq_api_key: str=""
 
     memory_debounce_seconds: float=8.0
+
+    compaction_auto_enabled: bool=True # Enable Auto Memory Compaction
+    compaction_trigger_messages: int=30 # After how many number of messages to trigger compaction
+    compaction_trigger_tokens: int=30000 # After how many number of tokens to trigger compaction
+    compaction_keep_messages: int=20 # How many number of messages to keep after compaction
 
     @property
     def database_url(self)->str:

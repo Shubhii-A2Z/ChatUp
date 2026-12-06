@@ -6,6 +6,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langchain.agents import create_agent
 from dotenv import load_dotenv
 from langmem import create_manage_memory_tool, create_search_memory_tool
+from langchain.agents.middleware import SummarizationMiddleware
 
 
 _USER_MEMORY_NS = ("users", "{langgraph_user_id}")
@@ -74,13 +75,27 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
                 instructions=tool_instruction
             )
         )
+    
+    middlewares=[]
+    if settings.compaction_auto_enabled:
+        middlewares.append(
+            SummarizationMiddleware(
+                model=settings.summarization_model,
+                trigger=[
+                    ("messages", settings.compaction_trigger_messages),
+                    ("tokens", settings.compaction_trigger_tokens)
+                ],
+                keep=("messages", settings.compaction_keep_messages)
+            )
+        )
 
     return create_agent(
         model=settings.chat_model,
         tools=tools,
         store=store,
         checkpointer=checkpointer,
-        system_prompt=_SYSTEM_PROMPT
+        system_prompt=_SYSTEM_PROMPT,
+        middleware=middlewares
     ).with_config({
         "recursion_limit": 50
     })
