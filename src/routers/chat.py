@@ -3,7 +3,7 @@ from alembic.util import exc
 from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, Query, HTTPException
 from services import ChatService
-from dtos import ChatResponseDTO, ChatRequestDTO, CompactionSummaryResponseDTO
+from dtos import ChatResponseDTO, ChatRequestDTO, CompactionSummaryResponseDTO, CompactThreadResultDTO
 from utils import UserIdDependency, PoolDependency, AppRuntimeDependency
 from schemas import MessageResponse
 
@@ -96,3 +96,23 @@ def get_thread_compaction_summary(
         raise HTTPException(status_code=HTTPStatus.INTERNAL_SERVER_ERROR, detail=str(e))
     
     return CompactionSummaryResponseDTO(**result)
+
+
+@router.get(
+    path="/{thread_id}/compact",
+    response_model=CompactThreadResultDTO
+)
+def compact_thread(
+    thread_id: str,
+    pool: PoolDependency,
+    user_id: UserIdDependency,
+    runtime: AppRuntimeDependency
+)->CompactThreadResultDTO:
+    chat_service=ChatService(pool, runtime)
+
+    try:
+        result=chat_service.compact_thread_history(user_id, thread_id)
+    except Exception as e:
+        raise HTTPException(HTTPStatus.INTERNAL_SERVER_ERROR, detail=str(e))
+    
+    return CompactThreadResultDTO(**result)

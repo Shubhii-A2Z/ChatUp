@@ -5,6 +5,7 @@ from dtos.login_response_dto import LoginResponseDTO
 from dtos.memory_list_response_dto import MemoryListResponseDTO
 from dtos.memory_by_type_response_dto import MemoryByTypeResponseDTO, MemoryType
 from dtos.compaction_summary_response_dto import CompactionSummaryResponseDTO
+from dtos.compact_thread_result_dto import CompactThreadResultDTO
 
 __all__ = [
     "ChatRequestDTO",
@@ -14,5 +15,6 @@ __all__ = [
     "MemoryListResponseDTO",
     "MemoryByTypeResponseDTO",
     "MemoryType",
-    "CompactionSummaryResponseDTO"
+    "CompactionSummaryResponseDTO",
+    "CompactThreadResultDTO"
 ]
