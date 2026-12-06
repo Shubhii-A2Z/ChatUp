@@ -53,20 +53,43 @@ def extract_assistant_reply(messages: list[BaseMessage])->str:
 
 def _content(message: BaseMessage)->str:
     """
-    extract the content from the message
+    Extract readable text from a LangChain message.
+
+    A message's content can be stored in different formats:
+    1. A simple string
+    2. A list of content blocks (text, images, etc.)
+
+    This function extracts only the text and ignores
+    non-text content such as images.
     """
 
+    # Getting the actual content of message
+    # e.g. message.content="Hello!" OR message.content=[{"type": "text", "text": "Hello!"}]
     content=message.content
+
+    # Case 1: If content is already simple string
+    # Nothing needs to be extracted, return directly
     if isinstance(content, str):
         return content
     
+    # Case 2: Content is list of blocks
+    # e.g. content = [{"type": "text", "text": "Hello!"}, {"type": "image", "url": "..."}]
     if isinstance(content, list):
+
+        # We only care about text and ignore images/other types of content
         parts: list[str]=[]
+
         for block in content:
+
+            # If block is a dictionary of type text, extract its text value
             if isinstance(block, dict) and block.get("type")=="text":
                 parts.append(str(block.get("text", "")))
+            
+            # If content list contains plain strings, keep them as-is
             elif isinstance(block, str):
                 parts.append(block)
+        
+        # Combine all extracted text pieces into one string, separated by a newline.
         return "\n".join(parts)
     return str(content)
 
