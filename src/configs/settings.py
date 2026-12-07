@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pydantic_settings import SettingsConfigDict
 from pydantic_settings import BaseSettings
@@ -35,6 +36,10 @@ class Settings(BaseSettings):
     memory_model: str=""
     summarization_model: str="groq:qwen/qwen3.8-27b"
 
+    langsmith_tracing: bool=False
+    langsmith_api_key: str=""
+    langsmith_project: str=""
+
     groq_api_key: str=""
 
     memory_debounce_seconds: float=8.0
@@ -59,6 +64,31 @@ class Settings(BaseSettings):
         return dict_row
 
 
+def _export_provider_env(settings: Settings)->None:
+    """
+    Copy provider settings into os.environ before any model call
+
+    Pydantic loads .env into Settings only. Langchain & Langsmith read the
+    process environment, and LangSmith caches those lookups.
+    """
+
+    if settings.groq_api_key:
+        os.environ.setdefault("GROQ_API_KEY", settings.groq_api_key)
+    if settings.langsmith_api_key:
+        os.environ.setdefault("LANGSMITH_API_KEY", settings.langsmith_api_key)
+    if settings.langsmith_project:
+        os.environ.setdefault("LANGSMITH_PROJECT", settings.langsmith_project)
+    if settings.langsmith_tracing:
+        os.environ.setdefault("LANGSMITH_TRACING", "true")
+    else:
+        os.environ.setdefault("LANGSMITH_TRACING", "false")
+
+    from langsmith.utils import get_env_var
+    get_env_var.cache_clear()
+
+
 @lru_cache
 def get_settings()->Settings:
-    return Settings()
+    settings=Settings()
+    _export_provider_env(settings)
+    return settings
