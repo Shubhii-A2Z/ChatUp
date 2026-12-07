@@ -6,60 +6,57 @@ ChatUpAI is a stateful AI agent built to go beyond traditional chatbots. It comb
 
 Instead of treating every conversation as a fresh interaction, ChatUpAI can retain useful information, manage long conversations, execute tasks through tools, and present responses through interactive interfaces.
 
-\<p align="center">   \<a href="YOUR_DEMO_VIDEO_URL">     \<img src="docs/images/chatupai-demo-thumbnail.png" alt="Watch the ChatUpAI demo" width="80%">   \</a>   \<br>   \<b>▶ Watch the ChatUpAI Demo\</b> \</p>
+---
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-Backend-blue?logo=python](https://img.shields.io/badge/Python-Backend-blue?logo=python)" alt="Python">   \<img src="[https://img.shields.io/badge/LangChain-Agent%20Framework-green](https://img.shields.io/badge/LangChain-Agent%20Framework-green)" alt="LangChain">   \<img src="[https://img.shields.io/badge/LangGraph-Agent%20Orchestration-orange](https://img.shields.io/badge/LangGraph-Agent%20Orchestration-orange)" alt="LangGraph">   \<img src="[https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql](https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql)" alt="PostgreSQL">   \<img src="[https://img.shields.io/badge/LangSmith-Observability-purple](https://img.shields.io/badge/LangSmith-Observability-purple)" alt="LangSmith"> \</p>
+## 🎬 Project Demo
+
+🎥 **[Watch ChatUpAI in action](YOUR_DEMO_VIDEO_URL)**
 
 ---
 
-## ✨ What makes ChatUpAI different?
+## 🛠️ Tech Stack
 
-| Feature                | What it does                                              |
-| ---------------------- | --------------------------------------------------------- |
-| 🧠 Long-Term Memory    | Remembers useful information across conversations         |
-| 📝 Context Compaction  | Summarizes older messages while preserving recent context |
-| ⚡ Real-Time Streaming  | Streams responses to the frontend using SSE               |
-| 🧑‍💻 Code Execution   | Runs code and commands inside an isolated E2B environment |
-| 🎨 Generative UI       | Generates interactive UI responses using Google A2UI      |
-| 🔍 Observability       | Tracks model calls and agent execution with LangSmith     |
-| ⏳ Background Workflows | Uses Temporal for durable asynchronous processing         |
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Temporal](https://img.shields.io/badge/Temporal-000000?style=flat-square)
+![LangSmith](https://img.shields.io/badge/LangSmith-6E40C9?style=flat-square)
+![E2B](https://img.shields.io/badge/E2B-Sandbox-orange?style=flat-square)
 
 ---
 
-## 📸 Explore the Application
+## ✨ Features at a Glance
 
-\<details open>
-\<summary>\<b>💬 Conversational Interface\</b>\</summary>
+| Feature | Description |
+|---|---|
+| 🧠 Long-Term Memory | Remembers useful information across conversations |
+| 📝 Context Compaction | Summarizes older messages while preserving recent context |
+| ⚡ Real-Time Streaming | Streams responses using Server-Sent Events |
+| 🧑‍💻 Code Execution | Runs code and commands inside an isolated E2B environment |
+| 🎨 Generative UI | Generates interactive responses using Google A2UI |
+| 🔍 Observability | Tracks model calls and agent execution with LangSmith |
+| ⏳ Background Workflows | Uses Temporal for durable asynchronous processing |
 
-\<br>
+---
 
+## 📸 Explore ChatUpAI
 
+### 💬 Conversational Interface
 
-A conversational interface designed for interacting with a stateful AI agent, with real-time streaming and tool-assisted responses.
+![ChatUpAI Frontend](https://github.com/user-attachments/assets/3107dbef-dc52-49d0-8e4c-1cdc554e0bd2)
 
-\</details>
+### 🧠 Long-Term Memory Dashboard
 
-\<details>
-\<summary>\<b>🧠 Long-Term Memory Dashboard\</b>\</summary>
+<!-- Replace the URL below with your GitHub memory screenshot attachment URL -->
 
-\<br>
+![ChatUpAI Memory Dashboard](PASTE_MEMORY_SCREENSHOT_URL_HERE)
 
+### 🔍 LangSmith Tracing
 
+<!-- Replace the URL below with your GitHub LangSmith screenshot attachment URL -->
 
-Users can inspect the different types of memories maintained by the agent, including semantic, episodic, procedural, and profile-based information.
-
-\</details>
-
-\<details>
-\<summary>\<b>🔍 LangSmith Tracing & Observability\</b>\</summary>
-
-\<br>
-
-
-
-Inspect model calls, agent execution, and tool interactions through LangSmith traces.
-
-\</details>
+![ChatUpAI LangSmith Tracing](PASTE_LANGSMITH_SCREENSHOT_URL_HERE)
 
 ---
 
@@ -69,35 +66,19 @@ One of ChatUpAI's core features is its multi-layered memory system.
 
 The agent maintains different categories of long-term memory, each serving a distinct purpose.
 
-\<table>
-&#x20; \<tr>
-&#x20;   \<td width="50%">
-&#x20;     \<h3>📚 Semantic Memory\</h3>
-&#x20;     Stores useful facts, knowledge, and information learned across conversations.
-&#x20;   \</td>
-&#x20;   \<td width="50%">
-&#x20;     \<h3>📖 Episodic Memory\</h3>
-&#x20;     Retains important events, experiences, and past interactions.
-&#x20;   \</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td width="50%">
-&#x20;     \<h3>⚙️ Procedural Memory\</h3>
-&#x20;     Stores instructions, preferences, and ways of performing tasks.
-&#x20;   \</td>
-&#x20;   \<td width="50%">
-&#x20;     \<h3>👤 User Profile\</h3>
-&#x20;     Maintains user-specific information and preferences.
-&#x20;   \</td>
-&#x20; \</tr>
-\</table>
+| Memory Type | Purpose |
+|---|---|
+| 📚 Semantic Memory | Stores useful facts and knowledge learned across conversations |
+| 📖 Episodic Memory | Retains important events and experiences from previous interactions |
+| ⚙️ Procedural Memory | Stores instructions, preferences, and ways of performing tasks |
+| 👤 User Profile | Maintains user-specific information and preferences |
 
-### How memory works
+### How Memory Works
 
 - Memories can be created automatically by the agent.
 - Users can explicitly trigger memory operations.
 - Memories are persisted for future conversations.
-- Users can view their memories through the application interface.
+- Users can view their stored memories through the application interface.
 
 This allows ChatUpAI to build continuity across conversations while making its memory system visible to the user.
 
@@ -119,34 +100,29 @@ Users can explicitly trigger context compaction for a thread whenever needed.
 
 The compaction process preserves the latest messages while replacing older conversational history with a more compact summary.
 
-\<details>
-\<summary>\<b>How context compaction works\</b>\</summary>
-
-\<br>
+### Context Compaction Flow
 
 ```text
 Original Conversation
-        │
-        ▼
+        |
+        v
 Threshold Reached
-        │
-        ▼
+        |
+        v
 Summarize Older Messages
-        │
-        ▼
+        |
+        v
 Compact Conversation History
-        │
-        ├── Summary of Older Messages
-        │
-        └── Latest Messages Preserved
-                    │
-                    ▼
+        |
+        +-- Summary of Older Messages
+        |
+        +-- Latest Messages Preserved
+                    |
+                    v
            Continue Conversation
 ```
 
 The objective is to maintain conversational continuity while reducing the amount of historical context passed to subsequent model calls.
-
-\</details>
 
 ---
 
@@ -158,19 +134,19 @@ Instead of waiting for the complete response, the frontend receives generated ou
 
 ```text
 Frontend
-   │
-   │  HTTP Request
-   ▼
+   |
+   | HTTP Request
+   v
 Python Backend
-   │
-   ▼
+   |
+   v
 LangGraph Agent
-   │
-   │  Generated Tokens / Events
-   ▼
+   |
+   | Generated Output
+   v
 SSE Response Stream
-   │
-   ▼
+   |
+   v
 Frontend UI
 ```
 
@@ -184,13 +160,13 @@ ChatUpAI integrates [E2B](https://e2b.dev/) to provide the agent with an isolate
 
 Through tool calling, the agent can interact with the sandbox to perform computational and file-based tasks.
 
-| Tool Capability | Description                        |
-| --------------- | ---------------------------------- |
-| Execute Code    | Run Python code inside the sandbox |
-| Run Commands    | Execute shell commands             |
-| Write Files     | Create and modify files            |
-| Read Files      | Inspect file contents              |
-| List Files      | Explore files and directories      |
+| Tool Capability | Description |
+|---|---|
+| Execute Code | Run Python code inside the sandbox |
+| Run Commands | Execute shell commands |
+| Write Files | Create and modify files |
+| Read Files | Inspect file contents |
+| List Files | Explore files and directories |
 
 The execution environment is isolated from the main application runtime, allowing the agent to perform tasks in a controlled environment.
 
@@ -215,10 +191,6 @@ The agent can choose between text-based responses and interactive UI depending o
 Building an agent involves more than a single model call.
 
 ChatUpAI uses [LangSmith](https://smith.langchain.com/) to track and inspect model interactions and agent execution.
-
-\<p align="center">
-&#x20; \<img src="docs/images/chatupai-langsmith.png" alt="LangSmith traces for ChatUpAI" width="90%">
-\</p>
 
 With LangSmith, the execution flow can be inspected to understand:
 
@@ -273,56 +245,9 @@ flowchart TD
 
 ---
 
-## 🛠️ Tech Stack
-
-\<table>
-&#x20; \<tr>
-&#x20;   \<th>Technology\</th>
-&#x20;   \<th>Role\</th>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>Python\</b>\</td>
-&#x20;   \<td>Backend application\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>LangChain\</b>\</td>
-&#x20;   \<td>LLM integration, tools, and middleware\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>LangGraph\</b>\</td>
-&#x20;   \<td>Stateful agent orchestration\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>Temporal\</b>\</td>
-&#x20;   \<td>Durable background workflow orchestration\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>LangSmith\</b>\</td>
-&#x20;   \<td>LLM tracing and observability\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>PostgreSQL\</b>\</td>
-&#x20;   \<td>Persistent application and memory storage\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>E2B\</b>\</td>
-&#x20;   \<td>Isolated code and command execution\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>Server-Sent Events\</b>\</td>
-&#x20;   \<td>Real-time response streaming\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<b>Google A2UI\</b>\</td>
-&#x20;   \<td>Agent-generated interactive UI\</td>
-&#x20; \</tr>
-\</table>
-
----
-
 ## 💡 Engineering Highlights
 
-ChatUpAI explores several important challenges in building production-oriented AI agent applications:
+ChatUpAI explores several important challenges in building AI agent applications:
 
 - **Stateful Agent Design:** Maintaining meaningful state across conversations.
 - **Memory Architecture:** Separating semantic, episodic, procedural, and profile memories.
@@ -408,6 +333,6 @@ ChatUpAI is an exploration of what happens when conversational AI is combined wi
 
 The goal is to build an agent that doesn't just respond to messages, but can **remember relevant information, execute tasks, and interact with users in more meaningful ways.**
 
-\<p align="center">
-&#x20; \<b>ChatUpAI — Remember. Execute. Interact.\</b>
-\</p>
+---
+
+### ChatUpAI — Remember. Execute. Interact.
