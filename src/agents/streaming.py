@@ -115,6 +115,20 @@ def iterate_chat_sse_events(
                                 }
                             )
                     elif isinstance(message, ToolMessage):
+                        # Checking if the tool call is for render_ui
+                        if message.name=="render_ui":
+                            try:
+                                payload=json.loads(_content(message))
+                                yield _emit(
+                                    {
+                                        "type": "a2ui",
+                                        "surface_id": payload["surface_id"],
+                                        "messages": payload["messages"]
+                                    }
+                                )
+                            except (json.JSONDecodeError, KeyError, TypeError):
+                                pass
+                            continue
                         # ToolMessage: shows the output of the tool call. This is what the user sees when the agent calls the search_documents tool
                         yield _emit(
                             {

@@ -39,6 +39,26 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export type MemoryBucket = Record<string, unknown[]>;
 
+export type A2UIMessage = {
+  surfaceUpdate?: {
+    surfaceId: string;
+    components: Array<{ id: string; component: Record<string, Record<string, unknown>> }>;
+  };
+  dataModelUpdate?: {
+    surfaceId: string;
+    contents?: Array<{ key?: string; valueString?: string }>;
+  };
+  beginRendering?: {
+    surfaceId: string;
+    root: string;
+  };
+};
+
+export type A2UISurfacePayload = {
+  surface_id: string;
+  messages: A2UIMessage[];
+};
+
 export type StreamChatEvent =
   | { type: "start" }
   | { type: "token_start" }
@@ -46,6 +66,7 @@ export type StreamChatEvent =
   | { type: "status"; message: string }
   | { type: "tool_call"; name: string; args_summary?: string }
   | { type: "tool_result"; name: string; preview?: string }
+  | { type: "a2ui"; surface_id: string; messages: A2UIMessage[] }
   | { type: "e2b_status"; enabled: boolean; message: string }
   | { type: "job_started"; job: string }
   | { type: "job_done"; job: string; status?: string }

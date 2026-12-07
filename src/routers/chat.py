@@ -98,7 +98,7 @@ def get_thread_compaction_summary(
     return CompactionSummaryResponseDTO(**result)
 
 
-@router.get(
+@router.post(
     path="/{thread_id}/compact",
     response_model=CompactThreadResultDTO
 )

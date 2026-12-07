@@ -18,13 +18,18 @@ import {
   streamChat,
 } from "./api";
 import { ActivityItem, ActivityPanel } from "./ActivityPanel";
+import { A2UISurface } from "./A2UISurface";
+import type { A2UISurfacePayload } from "./api";
 import { MessageContent } from "./MessageContent";
 import { ThinkingIndicator } from "./ThinkingIndicator";
 import { CompactedHistoryModal } from "./CompactedHistoryModal";
 import { MemoryPanel, type MemoryTab } from "./MemoryPanel";
 import { readThreadFromUrl, writeThreadToUrl } from "./threadUrl";
 
-type UiMessage = ChatMessage & { activity?: ActivityItem[] };
+type UiMessage = ChatMessage & {
+  activity?: ActivityItem[];
+  surfaces?: A2UISurfacePayload[];
+};
 
 const SIDEBAR_LEFT_KEY = "chatup_sidebar_left_collapsed";
 const SIDEBAR_RIGHT_KEY = "chatup_sidebar_right_collapsed";
@@ -393,6 +398,27 @@ export default function App() {
             name: event.name,
             detail: event.preview ?? "",
           });
+        } else if (event.type === "a2ui") {
+          setThinkingLabel(null);
+          setMessages((m) => {
+            const next = [...m];
+            const idx = assistantIndexRef.current;
+            const surface: A2UISurfacePayload = {
+              surface_id: event.surface_id,
+              messages: event.messages,
+            };
+            if (idx < 0 || next[idx]?.role !== "assistant") {
+              assistantIndexRef.current = next.length;
+              next.push({ role: "assistant", content: "", surfaces: [surface] });
+            } else {
+              const prev = next[idx];
+              next[idx] = {
+                ...prev,
+                surfaces: [...(prev.surfaces ?? []), surface],
+              };
+            }
+            return next;
+          });
         } else if (event.type === "e2b_status") {
           pushActivity({
             kind: "e2b",
@@ -711,6 +737,19 @@ export default function App() {
                       )}
                     </div>
                   )}
+                  {m.role === "assistant" &&
+                    m.surfaces?.map((s) => (
+                      <A2UISurface
+                        key={s.surface_id}
+                        surfaceId={s.surface_id}
+                        messages={s.messages}
+                        onAction={(actionName, context) => {
+                          setInput(
+                            `[UI Action: ${actionName}] ${JSON.stringify(context)}`
+                          );
+                        }}
+                      />
+                    ))}
                 </article>
               );
             })}

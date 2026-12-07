@@ -1,3 +1,4 @@
+from agents.tools import render_ui
 from distro import name
 from langgraph.store.postgres import PostgresStore
 from configs import get_settings
@@ -53,6 +54,14 @@ _SYSTEM_PROMPT= """
     include every preferred language—never default to a single language (e.g. Python only) unless memory
     says so. If nothing relevant is found, say so briefly and answer; if the user states a new preference,
     use manage_semantic_memory when appropriate.
+
+    When a response is better communicated visually or interactively—such as charts, dashboards, comparisons, forms, or multi-step inputs—you MUST call the `render_ui` tool instead of drawing ASCII charts or writing long walls of text.
+
+    Rules for `render_ui`:
+    - Use `Chart` for any numeric trends, comparisons, or data series (never use ASCII bar charts).
+    - Use `Card`, `Column`, `Row`, `Text`, `TextField`, `Button`, and `Divider` to build clean dashboards, summary cards, and interactive forms.
+    - Keep your accompanying text response brief (e.g., a 1–2 sentence summary or takeaway) and let the rendered UI present the structured details.
+    - For simple conversational questions that don't benefit from a visual layout, respond normally in plain text.
 """
 
 
@@ -77,17 +86,9 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
         )
     
     middlewares=[]
-    if settings.compaction_auto_enabled:
-        middlewares.append(
-            SummarizationMiddleware(
-                model=settings.summarization_model,
-                trigger=[
-                    ("messages", settings.compaction_trigger_messages),
-                    ("tokens", settings.compaction_trigger_tokens)
-                ],
-                keep=("messages", settings.compaction_keep_messages)
-            )
-        )
+    middlewares.append(build_summarization_middleware(manual=False))
+
+    tools.append(render_ui)
 
     return create_agent(
         model=settings.chat_model,
