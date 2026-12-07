@@ -1,3 +1,4 @@
+from agents.tools.e2b_tools import kill_sandboxes
 from agents.memory_runtime import MemoryRuntime
 from pydantic import Field
 from contextlib import AbstractContextManager
@@ -28,6 +29,9 @@ class AppRuntime:
     agent: CompiledStateGraph
 
     store: PostgresStore
+
+    _sandbox_ids: dict[str, str]=Field(default_factory=dict, description="")
+
     _checkpointer_cm: AbstractContextManager[PostgresSaver] | None=Field(None, repr=False)
     _store_cm: AbstractContextManager[PostgresStore] | None=Field(None, repr=False)
 
@@ -157,6 +161,7 @@ class AppRuntime:
 
 
     def close(self)->None:
+        kill_sandboxes(self._sandbox_ids)
         if self._checkpointer_cm is not None:
             self._checkpointer_cm.__exit__(None, None, None)
             self._checkpointer_cm=None

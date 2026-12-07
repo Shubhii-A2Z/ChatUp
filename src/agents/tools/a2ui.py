@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 from pydantic import BaseModel, Field
-from langchain_core.tools import tool
+from langchain.tools import tool
 
 
 class RenderUIInput(BaseModel):
