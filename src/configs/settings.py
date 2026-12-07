@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     langsmith_api_key: str=""
     langsmith_project: str=""
 
+    e2b_api_key: str=""
+    e2b_sandbox_timeout_seconds: int=600
+    e2b_execution_timeout_seconds: int=60
+
     groq_api_key: str=""
 
     memory_debounce_seconds: float=8.0
@@ -76,6 +80,8 @@ def _export_provider_env(settings: Settings)->None:
         os.environ.setdefault("GROQ_API_KEY", settings.groq_api_key)
     if settings.langsmith_api_key:
         os.environ.setdefault("LANGSMITH_API_KEY", settings.langsmith_api_key)
+    if settings.e2b_api_key:
+        os.environ.setdefault("E2B_API_KEY", settings.e2b_api_key)
     if settings.langsmith_project:
         os.environ.setdefault("LANGSMITH_PROJECT", settings.langsmith_project)
     if settings.langsmith_tracing:
