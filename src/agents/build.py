@@ -50,19 +50,12 @@ _SYSTEM_PROMPT= """
     Use several short queries if needed (e.g. "coding language preferences", "communication style",
     "allergies", "pets"). Do not skip memory search for "general" or tutorial questions—preferences
     still apply (e.g. which languages to use for code, bullet vs prose, tone).
-"""
 
-
-_A2UI_TOOL_INSTRUCTIONS = """
-A2UI tool workflow:
-- When you decide to render a UI, call the `render_ui` tool.
-- Pass `ui_spec` as a bare JSON array of A2UI v1.0 agent-to-renderer messages.
-- Include exactly one `createSurface` message. You may include updateComponents or updateDataModel messages for that same surface.
-- Every message must use version "1.0".
-- The root component must have id "root".
-- Use only the registered A2UI Basic Catalog.
-- Do not include Markdown fences or A2UI sentinel tags in the tool argument.
-- The backend generates a unique surface ID; use the same temporary surfaceId consistently in all messages in the array.
+    UI rules:
+    - Use render_ui when an interactive interface genuinely improves the response, such as a form, dashboard, or interactive card.
+    - For ordinary questions, respond in text.
+    - Use only components supported by the registered A2UI catalog.
+    - Keep accompanying text concise.
 """
 
 
@@ -96,7 +89,6 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
     system_prompt="\n\n".join(
         [
             _SYSTEM_PROMPT.strip(),
-            _A2UI_TOOL_INSTRUCTIONS.strip(),
             a2ui.prompt_snippet
         ]
     )
