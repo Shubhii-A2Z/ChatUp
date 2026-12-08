@@ -44,13 +44,12 @@ Instead of treating every conversation as a fresh interaction, ChatUpAI can reta
 
 ### 💬 Conversational Interface
 
-![ChatUpAI Frontend]
+<img width="1902" height="891" src="https://github.com/user-attachments/assets/4b7135c9-8e42-4d79-ab40-c58d13730a22" />
 
 ### 🧠 Long-Term Memory Dashboard
 
 <!-- Replace the URL below with your GitHub memory screenshot attachment URL -->
-
-![ChatUpAI Memory Dashboard](PASTE_MEMORY_SCREENSHOT_URL_HERE)
+<img width="907" height="617" src="https://github.com/user-attachments/assets/2473d4f4-7374-4c89-98b3-d78f6fde51f6" />
 
 ### 🔍 LangSmith Tracing
 
