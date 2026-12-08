@@ -1,53 +1,29 @@
-import { useEffect } from "react";
 import {
-  A2UIProvider,
-  A2UIRenderer,
-  useA2UI,
-  type Types,
-} from "@a2ui/react/v0_8";
-import type { A2UIMessage } from "./api";
+  A2uiSurface as ReactA2uiSurface,
+  type ReactCatalogComponent,
+} from "@a2ui/react";
+
+import type { SurfaceModel } from "@a2ui/web_core/v1_0";
 
 type A2UISurfaceProps = {
-  surfaceId: string;
-  messages: A2UIMessage[];
-  onAction?: (actionName: string, context: Record<string, unknown>) => void;
+  surface: SurfaceModel<ReactCatalogComponent> | undefined;
 };
 
-function A2UISurfaceInner({
-  surfaceId,
-  messages,
-}: {
-  surfaceId: string;
-  messages: A2UIMessage[];
-}) {
-  const { processMessages } = useA2UI();
+/**
+ * Render one surface managed by the shared MessageProcessor.
+ *
+ * MessageProcessor owns the surface state. The React renderer subscribes
+ * to component and data-model changes automatically.
+ */
+export function A2UISurface({ surface }: A2UISurfaceProps) {
+  // A surface may not exist yet if its createSurface message has not arrived.
+  if (!surface) {
+    return null;
+  }
 
-  useEffect(() => {
-    if (messages.length > 0) {
-      processMessages(messages as unknown as Types.ServerToClientMessage[]);
-    }
-  }, [messages, processMessages]);
-
-  return <A2UIRenderer surfaceId={surfaceId} />;
-}
-
-export function A2UISurface({
-  surfaceId,
-  messages,
-  onAction,
-}: A2UISurfaceProps) {
   return (
     <div className="a2ui-surface">
-      <A2UIProvider
-        onAction={(event) => {
-          const actionName = event.userAction?.name ?? "action";
-          const context =
-            (event.userAction?.context as Record<string, unknown>) ?? {};
-          onAction?.(actionName, context);
-        }}
-      >
-        <A2UISurfaceInner surfaceId={surfaceId} messages={messages} />
-      </A2UIProvider>
+      <ReactA2uiSurface surface={surface} />
     </div>
   );
 }

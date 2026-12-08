@@ -1,3 +1,4 @@
+import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 const STORAGE_KEY = "chatup_user_id";
 
 export function getStoredUserId(): string | null {
@@ -39,20 +40,12 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export type MemoryBucket = Record<string, unknown[]>;
 
-export type A2UIMessage = {
-  surfaceUpdate?: {
-    surfaceId: string;
-    components: Array<{ id: string; component: Record<string, Record<string, unknown>> }>;
-  };
-  dataModelUpdate?: {
-    surfaceId: string;
-    contents?: Array<{ key?: string; valueString?: string }>;
-  };
-  beginRendering?: {
-    surfaceId: string;
-    root: string;
-  };
-};
+/**
+ * One A2UI v1.0 message sent from the backend to the renderer.
+ *
+ * Using the SDK type keeps the frontend aligned with the official protocol.
+ */
+export type A2UIMessage = AgentToRendererMessage;
 
 export type A2UISurfacePayload = {
   surface_id: string;
@@ -159,22 +152,74 @@ export async function sendChat(userId: string, threadId: string, message: string
   });
 }
 
+
+/**
+ * Process one SSE event block and pass its parsed event to the caller.
+ *
+ * The callback may be asynchronous, allowing the caller to finish
+ * processing A2UI messages before the next event is handled.
+ */
+async function dispatchSsePart(
+  part: string,
+  onEvent: (event: StreamChatEvent) => void | Promise<void>,
+): Promise<void> {
+  const line = part
+    .split("\n")
+    .map((value) => value.trim())
+    .find((value) => value.startsWith("data:"));
+
+  if (!line) {
+    return;
+  }
+
+  const payload = line.slice(5).trim();
+
+  if (!payload) {
+    return;
+  }
+
+  let event: StreamChatEvent;
+
+  try {
+    event = JSON.parse(payload) as StreamChatEvent;
+  } catch {
+    // Ignore malformed JSON events without stopping the stream.
+    return;
+  }
+
+  // Await the callback so events are processed in their original order.
+  await onEvent(event);
+}
+
+
+/**
+ * Send a message and consume the backend's Server-Sent Events stream.
+ *
+ * Events are dispatched sequentially. This is important for A2UI because
+ * a surface must be created before its later updates can be processed.
+ */
 export async function streamChat(
   userId: string,
   threadId: string,
   message: string,
-  onEvent: (event: StreamChatEvent) => void,
-  signal?: AbortSignal
+  onEvent: (event: StreamChatEvent) => void | Promise<void>,
+  signal?: AbortSignal,
 ): Promise<void> {
-  const headers = new Headers({ "Content-Type": "application/json" });
+  const headers = new Headers({
+    "Content-Type": "application/json",
+  });
+
   headers.set("X-User-Id", userId);
 
-  const res = await fetch(`/api/threads/${encodeURIComponent(threadId)}/chat/stream`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ message }),
-    signal,
-  });
+  const res = await fetch(
+    `/api/threads/${encodeURIComponent(threadId)}/chat/stream`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message }),
+      signal,
+    },
+  );
 
   if (!res.ok) {
     const body = await res.text();
@@ -182,6 +227,7 @@ export async function streamChat(
   }
 
   const reader = res.body?.getReader();
+
   if (!reader) {
     throw new Error("Streaming not supported by this browser.");
   }
@@ -191,24 +237,31 @@ export async function streamChat(
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const parts = buffer.split("\n\n");
-    buffer = parts.pop() ?? "";
-    for (const part of parts) {
-      const line = part
-        .split("\n")
-        .map((l) => l.trim())
-        .find((l) => l.startsWith("data:"));
-      if (!line) continue;
-      const payload = line.slice(5).trim();
-      if (!payload) continue;
-      try {
-        onEvent(JSON.parse(payload) as StreamChatEvent);
-      } catch {
-        // ignore malformed chunks
-      }
+
+    if (done) {
+      break;
     }
+
+    // Decode the incoming bytes while preserving incomplete UTF-8 sequences.
+    buffer += decoder.decode(value, { stream: true });
+
+    // A blank line separates SSE events.
+    const parts = buffer.split("\n\n");
+
+    // Keep the final incomplete event for the next stream chunk.
+    buffer = parts.pop() ?? "";
+
+    for (const part of parts) {
+      await dispatchSsePart(part, onEvent);
+    }
+  }
+
+  // Flush any remaining bytes from the decoder.
+  buffer += decoder.decode();
+
+  // Process a final event that did not end with a blank line.
+  if (buffer.trim()) {
+    await dispatchSsePart(buffer, onEvent);
   }
 }
 

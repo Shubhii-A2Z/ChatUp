@@ -1,4 +1,12 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createA2UIProcessor } from "./a2uiSession";
 import {
   ChatMessage,
   MemoryBucket,
@@ -112,6 +120,32 @@ export default function App() {
   const activitySeq = useRef(0);
   const assistantIndexRef = useRef(-1);
   const skipRenameBlurRef = useRef(false);
+
+    /**
+   * Maintain one A2UI renderer session for the active conversation.
+   *
+   * Changing conversations creates a fresh processor so that surfaces
+   * from one conversation cannot leak into another.
+   */
+  const a2uiProcessor = useMemo(
+    () =>
+      createA2UIProcessor((action) => {
+        // Temporary action handling: place the action in the composer.
+        // Phase 4 will send structured actions directly to the backend.
+        setInput(
+          `[UI Action: ${action.name}] ${JSON.stringify(action.context)}`
+        );
+      }),
+    [activeThread],
+  );
+
+  // Dispose the old processor when the active conversation changes or
+  // when the application unmounts.
+  useEffect(() => {
+    return () => {
+      a2uiProcessor.dispose();
+    };
+  }, [a2uiProcessor]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -375,7 +409,7 @@ export default function App() {
     };
 
     try {
-      await streamChat(userId, activeThread, text, (event) => {
+      await streamChat(userId, activeThread, text, async (event) => {
         if (event.type === "status") {
           setThinkingLabel(event.message.replace(/…$/, ""));
         } else if (event.type === "compaction") {
@@ -398,25 +432,59 @@ export default function App() {
             name: event.name,
             detail: event.preview ?? "",
           });
-        } else if (event.type === "a2ui") {
+                } else if (event.type === "a2ui") {
           setThinkingLabel(null);
+
+          // Pass the backend's v1.0 messages to the official processor.
+          // Await processing so the surface exists before we render it.
+          await a2uiProcessor.processMessagesAsync(event.messages);
+
+          // Confirm that the processor created the expected surface.
+          const surface = a2uiProcessor.getSurfaces().get(event.surface_id);
+
+          if (!surface) {
+            throw new Error(
+              `A2UI surface "${event.surface_id}" was not created.`
+            );
+          }
+
+          // Attach the surface ID to the current assistant message.
           setMessages((m) => {
             const next = [...m];
             const idx = assistantIndexRef.current;
-            const surface: A2UISurfacePayload = {
+
+            const surfacePayload: A2UISurfacePayload = {
               surface_id: event.surface_id,
               messages: event.messages,
             };
+
             if (idx < 0 || next[idx]?.role !== "assistant") {
               assistantIndexRef.current = next.length;
-              next.push({ role: "assistant", content: "", surfaces: [surface] });
+
+              next.push({
+                role: "assistant",
+                content: "",
+                surfaces: [surfacePayload],
+              });
             } else {
               const prev = next[idx];
-              next[idx] = {
-                ...prev,
-                surfaces: [...(prev.surfaces ?? []), surface],
-              };
+
+              // Don't add the same surface twice if it receives an update.
+              const alreadyAttached = (prev.surfaces ?? []).some(
+                (item) => item.surface_id === event.surface_id
+              );
+
+              if (!alreadyAttached) {
+                next[idx] = {
+                  ...prev,
+                  surfaces: [
+                    ...(prev.surfaces ?? []),
+                    surfacePayload,
+                  ],
+                };
+              }
             }
+
             return next;
           });
         } else if (event.type === "e2b_status") {
@@ -741,13 +809,7 @@ export default function App() {
                     m.surfaces?.map((s) => (
                       <A2UISurface
                         key={s.surface_id}
-                        surfaceId={s.surface_id}
-                        messages={s.messages}
-                        onAction={(actionName, context) => {
-                          setInput(
-                            `[UI Action: ${actionName}] ${JSON.stringify(context)}`
-                          );
-                        }}
+                        surface={a2uiProcessor.getSurfaces().get(s.surface_id)}
                       />
                     ))}
                 </article>
