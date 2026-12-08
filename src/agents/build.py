@@ -1,3 +1,4 @@
+from agents import a2ui_service
 from agents.tools import render_ui
 from distro import name
 from langgraph.store.postgres import PostgresStore
@@ -65,6 +66,19 @@ _SYSTEM_PROMPT= """
 """
 
 
+_A2UI_TOOL_INSTRUCTIONS = """
+A2UI tool workflow:
+- When you decide to render a UI, call the `render_ui` tool.
+- Pass `ui_spec` as a bare JSON array of A2UI v1.0 agent-to-renderer messages.
+- Include exactly one `createSurface` message. You may include updateComponents or updateDataModel messages for that same surface.
+- Every message must use version "1.0".
+- The root component must have id "root".
+- Use only the registered A2UI Basic Catalog.
+- Do not include Markdown fences or A2UI sentinel tags in the tool argument.
+- The backend generates a unique surface ID; use the same temporary surfaceId consistently in all messages in the array.
+"""
+
+
 def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStateGraph:
     settings=get_settings()
     load_dotenv()
@@ -90,12 +104,20 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
 
     tools.append(render_ui)
 
+    system_prompt="\n\n".join(
+        [
+            _SYSTEM_PROMPT.strip(),
+            _A2UI_TOOL_INSTRUCTIONS.strip(),
+            a2ui_service.prompt_snippet
+        ]
+    )
+
     return create_agent(
         model=settings.chat_model,
         tools=tools,
         store=store,
         checkpointer=checkpointer,
-        system_prompt=_SYSTEM_PROMPT,
+        system_prompt=system_prompt,
         middleware=middlewares
     ).with_config({
         "recursion_limit": 50

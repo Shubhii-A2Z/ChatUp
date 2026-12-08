@@ -117,17 +117,44 @@ def iterate_chat_sse_events(
                     elif isinstance(message, ToolMessage):
                         # Checking if the tool call is for render_ui
                         if message.name=="render_ui":
+                            raw_content=_content(message)
                             try:
-                                payload=json.loads(_content(message))
+                                payload=json.loads(raw_content)
+
+                                if not isinstance(payload, dict):
+                                    raise ValueError("The render_ui tool must return a JSON object")
+
+                                if payload.get("error"):
+                                    yield _emit(
+                                        {
+                                            "type": "tool_result",
+                                            "name": "render_ui",
+                                            "preview": payload["error"]
+                                        }
+                                    )
+                                    continue
+                                
+                                surface_id=payload["surface_id"]
+                                a2ui_messages=payload["messages"]
+
+                                if not isinstance(a2ui_messages, list):
+                                    raise ValueError(f"The A2UI message field must be a list.")
+                                
                                 yield _emit(
                                     {
                                         "type": "a2ui",
-                                        "surface_id": payload["surface_id"],
-                                        "messages": payload["messages"]
+                                        "surface_id": surface_id,
+                                        "messages": a2ui_messages
                                     }
                                 )
                             except (json.JSONDecodeError, KeyError, TypeError):
-                                pass
+                                yield _emit(
+                                    {
+                                        "type": "tool_result",
+                                        "name": "render_ui",
+                                        "preview": raw_content
+                                    }
+                                )
                             continue
                         # ToolMessage: shows the output of the tool call. This is what the user sees when the agent calls the search_documents tool
                         yield _emit(
