@@ -28,18 +28,13 @@ class A2UIService:
         """Configure the A2UI generator and supported renderer catalog."""
 
         # Register the official A2UI v1.0 Basic Catalog and our Custom Catalog.
-        class CustomCatalog(InlineCatalog):
-            protocol_version: ProtocolVersion = ProtocolVersion.V1_0
-
-            def to_json(self) -> dict[str, Any]:
-                return self.model_dump(by_alias=True, exclude_none=True)
-
+        basic_catalog = BasicCatalog(ProtocolVersion.V1_0)
         custom_catalog_path = Path(__file__).with_name("a2ui_custom_catalog.json")
         custom_catalog_data = json.loads(custom_catalog_path.read_text(encoding="utf-8"))
-        custom_catalog = CustomCatalog.model_validate(custom_catalog_data)
+        custom_catalog = type(basic_catalog).from_json(custom_catalog_data)
 
         self.catalogs = [
-            BasicCatalog(ProtocolVersion.V1_0),
+            basic_catalog,
             custom_catalog,
         ]
 
@@ -181,16 +176,16 @@ class A2UIService:
                 "All messages in one render_ui call must refer to the same surface."
             )
 
-        # This phase only registers the official Basic Catalog.
         # Reject messages that attempt to use an unregistered catalog.
+        registered_catalog_ids = {catalog.catalog_id for catalog in self.catalogs}
         requested_catalog_id = create_surface_payload.get("catalogId")
 
-        if requested_catalog_id not in (None, self.catalog_id):
+        if requested_catalog_id is not None and requested_catalog_id not in registered_catalog_ids:
             raise ValueError(
                 "The requested catalog is not registered by ChatUp."
             )
 
-        create_surface_payload["catalogId"] = self.catalog_id
+        create_surface_payload["catalogId"] = requested_catalog_id or self.catalog_id
 
         # Generate a globally unique ID rather than relying on the
         # model to avoid collisions with previously rendered surfaces.

@@ -56,7 +56,8 @@ _SYSTEM_PROMPT= """
     - NEVER write a form, card, or dashboard in plain text or markdown—always call `render_ui` with the A2UI v1.0 JSON array.
     - Note: Although the A2UI instructions below describe outputting JSON directly, in this environment you MUST pass that JSON array to the `render_ui` tool (`ui_spec` argument) instead of writing raw JSON in your reply.
     - For ordinary questions, respond in text.
-    - Use only components supported by the registered A2UI catalog.
+    - Use only components supported by the registered A2UI catalogs.
+    - When using `Chart`, `DataTable`, or `Calendar`, you MUST set `catalogId` in `createSurface` to `"https://chatupai.local/catalogs/advanced/v1/catalog.json"` (and you can use `Chart`, `DataTable`, or `Calendar` directly as the `root` component). For standard forms, cards, or layouts, use the Basic Catalog.
     - Keep accompanying text concise.
 """
 
