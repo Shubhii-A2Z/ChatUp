@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from a2ui.core.basic_catalog import BasicCatalog
-from a2ui.core.schema import ProtocolVersion
+from a2ui.core.schema import InlineCatalog, ProtocolVersion
 from a2ui.inference_formats import (
     DirectJsonFormatFactory,
     to_message_dicts,
@@ -26,18 +27,29 @@ class A2UIService:
     def __init__(self) -> None:
         """Configure the A2UI generator and supported renderer catalog."""
 
-        # Register the official A2UI v1.0 Basic Catalog.
+        # Register the official A2UI v1.0 Basic Catalog and our Custom Catalog.
+        class CustomCatalog(InlineCatalog):
+            protocol_version: ProtocolVersion = ProtocolVersion.V1_0
+
+            def to_json(self) -> dict[str, Any]:
+                return self.model_dump(by_alias=True, exclude_none=True)
+
+        custom_catalog_path = Path(__file__).with_name("a2ui_custom_catalog.json")
+        custom_catalog_data = json.loads(custom_catalog_path.read_text(encoding="utf-8"))
+        custom_catalog = CustomCatalog.model_validate(custom_catalog_data)
+
         self.catalogs = [
-            BasicCatalog(ProtocolVersion.V1_0)
+            BasicCatalog(ProtocolVersion.V1_0),
+            custom_catalog,
         ]
 
         self.catalog_id = self.catalogs[0].catalog_id
 
-        # Tell the SDK which catalog our React renderer will support.
+        # Tell the SDK which catalogs our React renderer will support.
         # The protocol version key for v1.0 is "1.0", without a "v".
         self.renderer_capabilities = {
             "1.0": {
-                "supportedCatalogIds": [self.catalog_id]
+                "supportedCatalogIds": [catalog.catalog_id for catalog in self.catalogs]
             }
         }
 

@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     e2b_execution_timeout_seconds: int=60
 
     groq_api_key: str=""
+    freeai_api_key: str=""
 
     memory_debounce_seconds: float=8.0
 

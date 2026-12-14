@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chatupai.local/catalogs/advanced/v1/catalog.json",
+  "catalogId": "https://chatupai.local/catalogs/advanced/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "ChatUpAI Advanced UI Catalog",
+  "components": {
+    "Chart": {
+      "type": "object",
+      "description": "Interactive data visualization chart (bar, line, or pie).",
+      "properties": {
+        "chartType": {
+          "type": "string",
+          "enum": ["bar", "line", "pie"],
+          "description": "The type of chart to render."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional chart title."
+        },
+        "labels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Category or X-axis labels."
+        },
+        "datasets": {
+          "type": "array",
+          "description": "One or more data series to plot.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "data": {
+                "type": "array",
+                "items": { "type": "number" }
+              }
+            },
+            "required": ["label", "data"]
+          }
+        }
+      },
+      "required": ["chartType", "labels", "datasets"]
+    },
+    "DataTable": {
+      "type": "object",
+      "description": "Sortable and filterable tabular data view.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Optional table title."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string" },
+              "label": { "type": "string" },
+              "sortable": { "type": "boolean" }
+            },
+            "required": ["key", "label"]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "Whether to show a search/filter input."
+        }
+      },
+      "required": ["columns", "rows"]
+    },
+    "Calendar": {
+      "type": "object",
+      "description": "Interactive calendar or schedule view displaying events.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Optional calendar title."
+        },
+        "view": {
+          "type": "string",
+          "enum": ["month", "week", "day", "agenda"],
+          "description": "Initial calendar view mode."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "start": { "type": "string", "description": "ISO 8601 start datetime." },
+              "end": { "type": "string", "description": "ISO 8601 end datetime." },
+              "description": { "type": "string" }
+            },
+            "required": ["id", "title", "start"]
+          }
+        }
+      },
+      "required": ["events"]
+    }
+  }
+}

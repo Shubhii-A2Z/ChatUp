@@ -2,7 +2,7 @@ from agents.tools import render_ui
 from agents.a2ui_service import A2UIService
 from distro import name
 from langgraph.store.postgres import PostgresStore
-from configs import get_settings
+from configs import get_settings, get_chat_model, get_summarization_model
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
 from langchain.agents import create_agent
@@ -11,7 +11,7 @@ from langmem import create_manage_memory_tool, create_search_memory_tool
 from langchain.agents.middleware import SummarizationMiddleware
 
 
-_USER_MEMORY_NS = ("users", "{langgraph_user_id}")
+_USER_MEMORY_NS = ("user", "{langgraph_user_id}")
 
 
 _SEARCH_TOOLS=(
@@ -52,7 +52,9 @@ _SYSTEM_PROMPT= """
     still apply (e.g. which languages to use for code, bullet vs prose, tone).
 
     UI rules:
-    - Use render_ui when an interactive interface genuinely improves the response, such as a form, dashboard, or interactive card.
+    - Use `render_ui` whenever an interactive interface genuinely improves the response, such as a form, dashboard, or interactive card.
+    - NEVER write a form, card, or dashboard in plain text or markdown—always call `render_ui` with the A2UI v1.0 JSON array.
+    - Note: Although the A2UI instructions below describe outputting JSON directly, in this environment you MUST pass that JSON array to the `render_ui` tool (`ui_spec` argument) instead of writing raw JSON in your reply.
     - For ordinary questions, respond in text.
     - Use only components supported by the registered A2UI catalog.
     - Keep accompanying text concise.
@@ -89,12 +91,12 @@ def build_agent(checkpointer: PostgresSaver, store: PostgresStore)->CompiledStat
     system_prompt="\n\n".join(
         [
             _SYSTEM_PROMPT.strip(),
-            a2ui.prompt_snippet
+            a2ui.prompt_snippet,
         ]
     )
 
     return create_agent(
-        model=settings.chat_model,
+        model=get_chat_model(),
         tools=tools,
         store=store,
         checkpointer=checkpointer,
@@ -118,7 +120,7 @@ def build_summarization_middleware(manual: bool=False)->SummarizationMiddleware:
         ]
     
     return SummarizationMiddleware(
-        model=settings.summarization_model,
+        model=get_summarization_model(),
         trigger=trigger,
         keep=("messages", keep_messages)
     )

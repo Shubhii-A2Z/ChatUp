@@ -9,6 +9,8 @@ import {
   type ActionPayload,
 } from "@a2ui/web_core/v1_0";
 
+import { advancedCatalog } from "./a2uiCustomCatalog";
+
 // Register the standard A2UI styles and Markdown renderer once.
 injectBasicCatalogStyles();
 setMarkdownRenderer(renderMarkdown);
@@ -25,7 +27,7 @@ export function createA2UIProcessor(
   onAction: (action: ActionPayload) => void,
 ): MessageProcessor<ReactCatalogComponent> {
   return new MessageProcessor<ReactCatalogComponent>(
-    [basicCatalog],
+    [basicCatalog, advancedCatalog],
     onAction,
     {
       // Explicitly configure this processor for A2UI protocol v1.0.

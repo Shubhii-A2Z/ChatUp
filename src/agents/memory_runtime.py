@@ -6,7 +6,7 @@ from langchain_core.messages import BaseMessage
 from agents.schemas import SemanticFact, UserProfile, Episode, ProceduralBehavior
 from langmem import ReflectionExecutor, create_memory_store_manager
 from dataclasses import dataclass
-from configs import get_settings, Settings
+from configs import get_settings, Settings, get_memory_model
 from langgraph.store.postgres import PostgresStore
 
 
@@ -42,7 +42,7 @@ class MemoryRuntime:
 def build_memory_runtime(store: PostgresStore)->MemoryRuntime:
 
     settings=get_settings()
-    model=settings.memory_model or settings.chat_model
+    model=get_memory_model()
 
     semantic_manager=create_memory_store_manager(
         model,
